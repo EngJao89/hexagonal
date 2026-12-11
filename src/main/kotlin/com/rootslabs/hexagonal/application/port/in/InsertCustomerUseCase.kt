@@ -1,6 +1,5 @@
 package com.rootslabs.hexagonal.application.port.`in`
 
-import com.rootslabs.hexagonal.domain.Address
 import com.rootslabs.hexagonal.domain.Customer
 
 fun interface InsertCustomerUseCase {
@@ -11,5 +10,7 @@ data class InsertCustomerCommand(
 	val name: String,
 	val email: String,
 	val document: String,
-	val address: Address,
+	val zipCode: String,
+	val number: String,
+	val complement: String? = null,
 )
