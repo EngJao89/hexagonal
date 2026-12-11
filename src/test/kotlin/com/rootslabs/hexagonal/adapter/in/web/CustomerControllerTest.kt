@@ -1,5 +1,7 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
+import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
+import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerCommand
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
 import com.rootslabs.hexagonal.domain.Address
@@ -12,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Bean
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,6 +26,15 @@ class CustomerControllerTest {
 	class Config {
 		@Bean
 		fun fakeInsertCustomer() = FakeInsertCustomer()
+
+		@Bean
+		fun fakeFindCustomerById() = FakeFindCustomerById()
+	}
+
+	class FakeFindCustomerById : FindCustomerByIdUseCase {
+		val customers = mutableMapOf<String, Customer>()
+
+		override fun find(id: String): Customer = customers[id] ?: throw CustomerNotFoundException(id)
 	}
 
 	class FakeInsertCustomer : InsertCustomerUseCase {
@@ -56,10 +68,14 @@ class CustomerControllerTest {
 	@Autowired
 	lateinit var insertCustomer: FakeInsertCustomer
 
+	@Autowired
+	lateinit var findCustomerById: FakeFindCustomerById
+
 	@BeforeEach
 	fun reset() {
 		insertCustomer.received = null
 		insertCustomer.failWith = null
+		findCustomerById.customers.clear()
 	}
 
 	private val validBody = """
@@ -113,6 +129,32 @@ class CustomerControllerTest {
 		}.andExpect {
 			status { isBadRequest() }
 			jsonPath("$.detail") { value("address not found for zip code 01001-000") }
+		}
+	}
+
+	@Test
+	fun `returns customer by id`() {
+		findCustomerById.customers["customer-1"] = Customer(
+			id = "customer-1",
+			name = "Maria Silva",
+			email = "maria@example.com",
+			document = "12345678900",
+			address = Address("Praça da Sé", "100", null, "Sé", "São Paulo", "SP", "01001000"),
+		)
+
+		mockMvc.get("/api/customers/customer-1").andExpect {
+			status { isOk() }
+			jsonPath("$.id") { value("customer-1") }
+			jsonPath("$.name") { value("Maria Silva") }
+			jsonPath("$.address.city") { value("São Paulo") }
+		}
+	}
+
+	@Test
+	fun `returns 404 when customer does not exist`() {
+		mockMvc.get("/api/customers/missing").andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("customer not found: missing") }
 		}
 	}
 }
