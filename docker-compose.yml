@@ -1,4 +1,18 @@
 services:
+  mongodb:
+    image: mongo:8.0
+    container_name: hexagonal-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: mongosh --quiet --eval "db.adminCommand('ping').ok" || exit 1
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
   kafka:
     image: apache/kafka:3.9.1
     container_name: hexagonal-kafka
@@ -22,3 +36,6 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
+
+volumes:
+  mongodb-data:
