@@ -5,9 +5,7 @@ import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
 import com.rootslabs.hexagonal.application.port.out.CustomerRepository
 import com.rootslabs.hexagonal.application.port.out.FindAddressByZipCode
 import com.rootslabs.hexagonal.domain.Customer
-import org.springframework.stereotype.Service
 
-@Service
 class InsertCustomerService(
 	private val customerRepository: CustomerRepository,
 	private val findAddressByZipCode: FindAddressByZipCode,

@@ -4,9 +4,7 @@ import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.out.FindCustomerById
 import com.rootslabs.hexagonal.domain.Customer
-import org.springframework.stereotype.Service
 
-@Service
 class FindCustomerByIdService(
 	private val findCustomerById: FindCustomerById,
 ) : FindCustomerByIdUseCase {
