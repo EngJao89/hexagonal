@@ -1,5 +1,6 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
+import com.rootslabs.hexagonal.application.exception.AddressNotFoundException
 import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
@@ -16,4 +17,8 @@ class RestExceptionHandler {
 	@ExceptionHandler(CustomerNotFoundException::class)
 	fun handleCustomerNotFound(ex: CustomerNotFoundException): ProblemDetail =
 		ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message ?: "customer not found")
+
+	@ExceptionHandler(AddressNotFoundException::class)
+	fun handleAddressNotFound(ex: AddressNotFoundException): ProblemDetail =
+		ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message ?: "address not found")
 }
