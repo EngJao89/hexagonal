@@ -1,6 +1,7 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
 import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
+import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerCommand
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
@@ -29,6 +30,16 @@ class CustomerControllerTest {
 
 		@Bean
 		fun fakeFindCustomerById() = FakeFindCustomerById()
+
+		@Bean
+		fun fakeFindCustomerByDocument() = FakeFindCustomerByDocument()
+	}
+
+	class FakeFindCustomerByDocument : FindCustomerByDocumentUseCase {
+		val customers = mutableMapOf<String, Customer>()
+
+		override fun find(document: String): Customer =
+			customers[document] ?: throw CustomerNotFoundException(document)
 	}
 
 	class FakeFindCustomerById : FindCustomerByIdUseCase {
@@ -71,11 +82,15 @@ class CustomerControllerTest {
 	@Autowired
 	lateinit var findCustomerById: FakeFindCustomerById
 
+	@Autowired
+	lateinit var findCustomerByDocument: FakeFindCustomerByDocument
+
 	@BeforeEach
 	fun reset() {
 		insertCustomer.received = null
 		insertCustomer.failWith = null
 		findCustomerById.customers.clear()
+		findCustomerByDocument.customers.clear()
 	}
 
 	private val validBody = """
@@ -155,6 +170,33 @@ class CustomerControllerTest {
 		mockMvc.get("/api/customers/missing").andExpect {
 			status { isNotFound() }
 			jsonPath("$.detail") { value("customer not found: missing") }
+		}
+	}
+
+	@Test
+	fun `returns customer and address by document`() {
+		findCustomerByDocument.customers["12345678900"] = Customer(
+			id = "customer-1",
+			name = "Maria Silva",
+			email = "maria@example.com",
+			document = "12345678900",
+			address = Address("Praça da Sé", "100", "apto 1", "Sé", "São Paulo", "SP", "01001000"),
+		)
+
+		mockMvc.get("/api/customers/document/12345678900").andExpect {
+			status { isOk() }
+			jsonPath("$.id") { value("customer-1") }
+			jsonPath("$.document") { value("12345678900") }
+			jsonPath("$.address.street") { value("Praça da Sé") }
+			jsonPath("$.address.zipCode") { value("01001000") }
+		}
+	}
+
+	@Test
+	fun `returns 404 when document does not exist`() {
+		mockMvc.get("/api/customers/document/000").andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("customer not found: 000") }
 		}
 	}
 }

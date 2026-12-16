@@ -69,4 +69,27 @@ class CustomerPersistenceAdapterTest {
 		assertEquals(customer, adapter.find("customer-1"))
 		assertNull(adapter.find("missing"))
 	}
+
+	@Test
+	fun `finds customer by document and returns null when missing`() {
+		val customer = Customer(
+			id = "customer-1",
+			name = "Maria Silva",
+			email = "maria@example.com",
+			document = "12345678900",
+			address = Address("Praça da Sé", "100", null, "Sé", "São Paulo", "SP", "01001000"),
+		)
+		val mongoRepository = Proxy.newProxyInstance(
+			CustomerMongoRepository::class.java.classLoader,
+			arrayOf(CustomerMongoRepository::class.java),
+		) { _, method, args ->
+			check(method.name == "findByDocument") { "unexpected call: ${method.name}" }
+			customer.toEntity().takeIf { args[0] == customer.document }
+		} as CustomerMongoRepository
+
+		val adapter = CustomerPersistenceAdapter(mongoRepository)
+
+		assertEquals(customer, adapter.findByDocument("12345678900"))
+		assertNull(adapter.findByDocument("000"))
+	}
 }

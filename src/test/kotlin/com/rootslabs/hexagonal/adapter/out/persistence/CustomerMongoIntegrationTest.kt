@@ -2,6 +2,7 @@ package com.rootslabs.hexagonal.adapter.out.persistence
 
 import com.rootslabs.hexagonal.adapter.out.persistence.repository.CustomerMongoRepository
 import com.rootslabs.hexagonal.application.port.out.CustomerRepository
+import com.rootslabs.hexagonal.application.port.out.FindCustomerByDocument
 import com.rootslabs.hexagonal.application.port.out.FindCustomerById
 import com.rootslabs.hexagonal.domain.Address
 import com.rootslabs.hexagonal.domain.Customer
@@ -35,6 +36,9 @@ class CustomerMongoIntegrationTest {
 	lateinit var findCustomerById: FindCustomerById
 
 	@Autowired
+	lateinit var findCustomerByDocument: FindCustomerByDocument
+
+	@Autowired
 	lateinit var mongoRepository: CustomerMongoRepository
 
 	@Autowired
@@ -53,7 +57,13 @@ class CustomerMongoIntegrationTest {
 
 		assertEquals(customer, saved)
 		assertEquals(customer, findCustomerById.find(customer.id))
+		assertEquals(customer, findCustomerByDocument.findByDocument(customer.document))
 		assertEquals("hexagonal", mongoTemplate.db.name)
+	}
+
+	@Test
+	fun `returns null when document does not exist`() {
+		assertNull(findCustomerByDocument.findByDocument("000"))
 	}
 
 	@Test
