@@ -6,9 +6,7 @@ import com.rootslabs.hexagonal.application.port.out.FindCustomerByDocument
 import com.rootslabs.hexagonal.application.port.out.FindCustomerById
 import com.rootslabs.hexagonal.domain.Customer
 import org.springframework.data.repository.findByIdOrNull
-import org.springframework.stereotype.Component
 
-@Component
 class FindCustomerAdapter(
 	private val customerMongoRepository: CustomerMongoRepository,
 ) : FindCustomerById, FindCustomerByDocument {
