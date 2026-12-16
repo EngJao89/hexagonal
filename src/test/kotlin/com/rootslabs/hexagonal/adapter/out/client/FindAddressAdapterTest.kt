@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 	ConfigureWireMock(filesUnderDirectory = ["wiremock"]),
 )
 @EmbeddedKafka(partitions = 1, topics = ["hexagonal.messages"])
-class FindAddressByZipCodeAdapterTest {
+class FindAddressAdapterTest {
 
 	companion object {
 		@JvmStatic

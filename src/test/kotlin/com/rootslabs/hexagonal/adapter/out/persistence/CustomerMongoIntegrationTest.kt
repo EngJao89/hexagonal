@@ -25,7 +25,8 @@ import kotlin.test.assertTrue
 @Import(
 	MongoTestcontainersConfiguration::class,
 	MongoConfig::class,
-	CustomerPersistenceAdapter::class,
+	InsertCustomerAdapter::class,
+	FindCustomerAdapter::class,
 )
 class CustomerMongoIntegrationTest {
 
