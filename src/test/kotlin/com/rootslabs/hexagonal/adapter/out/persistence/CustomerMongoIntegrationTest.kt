@@ -1,0 +1,102 @@
+package com.rootslabs.hexagonal.adapter.out.persistence
+
+import com.rootslabs.hexagonal.adapter.out.persistence.repository.CustomerMongoRepository
+import com.rootslabs.hexagonal.application.port.out.CustomerRepository
+import com.rootslabs.hexagonal.application.port.out.FindCustomerById
+import com.rootslabs.hexagonal.domain.Address
+import com.rootslabs.hexagonal.domain.Customer
+import com.rootslabs.hexagonal.infrastructure.config.MongoConfig
+import com.rootslabs.hexagonal.infrastructure.config.MongoTestcontainersConfiguration
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest
+import org.springframework.context.annotation.Import
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.data.mongodb.core.MongoTemplate
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@DataMongoTest
+@Import(
+	MongoTestcontainersConfiguration::class,
+	MongoConfig::class,
+	CustomerPersistenceAdapter::class,
+)
+class CustomerMongoIntegrationTest {
+
+	@Autowired
+	lateinit var customerRepository: CustomerRepository
+
+	@Autowired
+	lateinit var findCustomerById: FindCustomerById
+
+	@Autowired
+	lateinit var mongoRepository: CustomerMongoRepository
+
+	@Autowired
+	lateinit var mongoTemplate: MongoTemplate
+
+	@BeforeEach
+	fun clean() {
+		mongoRepository.deleteAll()
+	}
+
+	@Test
+	fun `saves and finds a customer in MongoDB`() {
+		val customer = customer()
+
+		val saved = customerRepository.save(customer)
+
+		assertEquals(customer, saved)
+		assertEquals(customer, findCustomerById.find(customer.id))
+		assertEquals("hexagonal", mongoTemplate.db.name)
+	}
+
+	@Test
+	fun `returns null when customer does not exist`() {
+		assertNull(findCustomerById.find("missing"))
+	}
+
+	@Test
+	fun `creates unique indexes for email and document`() {
+		val indexNames = mongoTemplate.indexOps("customers").indexInfo.map { it.name }
+
+		assertTrue(indexNames.contains("uk_customers_email"))
+		assertTrue(indexNames.contains("uk_customers_document"))
+	}
+
+	@Test
+	fun `rejects a second customer with the same email`() {
+		customerRepository.save(customer(id = "customer-1", email = "same@example.com", document = "111"))
+
+		assertFailsWith<DuplicateKeyException> {
+			customerRepository.save(customer(id = "customer-2", email = "same@example.com", document = "222"))
+		}
+		assertNotNull(findCustomerById.find("customer-1"))
+		assertNull(findCustomerById.find("customer-2"))
+	}
+
+	private fun customer(
+		id: String = "customer-1",
+		email: String = "maria@example.com",
+		document: String = "12345678900",
+	) = Customer(
+		id = id,
+		name = "Maria Silva",
+		email = email,
+		document = document,
+		address = Address(
+			street = "Praça da Sé",
+			number = "100",
+			complement = "apto 1",
+			neighborhood = "Sé",
+			city = "São Paulo",
+			state = "SP",
+			zipCode = "01001000",
+		),
+	)
+}

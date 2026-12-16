@@ -1,6 +1,7 @@
 package com.rootslabs.hexagonal.adapter.out.persistence.entity
 
 import org.springframework.data.annotation.Id
+import org.springframework.data.mongodb.core.index.Indexed
 import org.springframework.data.mongodb.core.mapping.Document
 import java.time.Instant
 
@@ -9,7 +10,9 @@ data class CustomerEntity(
 	@Id
 	val id: String,
 	val name: String,
+	@Indexed(unique = true, name = "uk_customers_email")
 	val email: String,
+	@Indexed(unique = true, name = "uk_customers_document")
 	val document: String,
 	val address: AddressEntity,
 	val createdAt: Instant,
