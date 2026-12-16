@@ -4,6 +4,8 @@ services:
     container_name: hexagonal-mongodb
     ports:
       - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: hexagonal
     volumes:
       - mongodb-data:/data/db
     healthcheck:
