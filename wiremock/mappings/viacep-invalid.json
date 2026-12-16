@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/ws/.+/json/"
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+    },
+    "body": "<html><body><h1>Http 400</h1><h3>Verifique a URL</h3></body></html>"
+  },
+  "priority": 20
+}
