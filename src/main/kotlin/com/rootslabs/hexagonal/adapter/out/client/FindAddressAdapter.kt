@@ -3,9 +3,7 @@ package com.rootslabs.hexagonal.adapter.out.client
 import com.rootslabs.hexagonal.application.port.out.FindAddressByZipCode
 import com.rootslabs.hexagonal.domain.Address
 import feign.FeignException
-import org.springframework.stereotype.Component
 
-@Component
 class FindAddressAdapter(
 	private val viaCepClient: ViaCepClient,
 ) : FindAddressByZipCode {
