@@ -6,7 +6,7 @@ import feign.FeignException
 import org.springframework.stereotype.Component
 
 @Component
-class FindAddressByZipCodeAdapter(
+class FindAddressAdapter(
 	private val viaCepClient: ViaCepClient,
 ) : FindAddressByZipCode {
 
