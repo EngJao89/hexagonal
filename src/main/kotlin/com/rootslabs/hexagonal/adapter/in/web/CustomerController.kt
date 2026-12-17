@@ -1,15 +1,18 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
 import com.rootslabs.hexagonal.adapter.`in`.web.request.InsertCustomerRequest
+import com.rootslabs.hexagonal.adapter.`in`.web.request.UpdateCustomerRequest
 import com.rootslabs.hexagonal.adapter.`in`.web.response.CustomerResponse
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
+import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerUseCase
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -21,6 +24,7 @@ class CustomerController(
 	private val insertCustomer: InsertCustomerUseCase,
 	private val findCustomerById: FindCustomerByIdUseCase,
 	private val findCustomerByDocument: FindCustomerByDocumentUseCase,
+	private val updateCustomer: UpdateCustomerUseCase,
 ) {
 
 	@PostMapping
@@ -35,4 +39,10 @@ class CustomerController(
 	@GetMapping("/{id}")
 	fun findById(@PathVariable id: String): CustomerResponse =
 		CustomerResponse.from(findCustomerById.find(id))
+
+	@PutMapping("/{id}")
+	fun update(
+		@PathVariable id: String,
+		@Valid @RequestBody request: UpdateCustomerRequest,
+	): CustomerResponse = CustomerResponse.from(updateCustomer.update(id, request.toCommand()))
 }
