@@ -4,6 +4,7 @@ import com.rootslabs.hexagonal.adapter.out.persistence.repository.CustomerMongoR
 import com.rootslabs.hexagonal.application.port.out.CustomerRepository
 import com.rootslabs.hexagonal.application.port.out.FindCustomerByDocument
 import com.rootslabs.hexagonal.application.port.out.FindCustomerById
+import com.rootslabs.hexagonal.application.port.out.UpdateCustomer
 import com.rootslabs.hexagonal.domain.Address
 import com.rootslabs.hexagonal.domain.Customer
 import com.rootslabs.hexagonal.infrastructure.config.MongoConfig
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
 	MongoConfig::class,
 	InsertCustomerAdapter::class,
 	FindCustomerAdapter::class,
+	UpdateCustomerAdapter::class,
 )
 class CustomerMongoIntegrationTest {
 
@@ -38,6 +40,9 @@ class CustomerMongoIntegrationTest {
 
 	@Autowired
 	lateinit var findCustomerByDocument: FindCustomerByDocument
+
+	@Autowired
+	lateinit var updateCustomer: UpdateCustomer
 
 	@Autowired
 	lateinit var mongoRepository: CustomerMongoRepository
@@ -60,6 +65,24 @@ class CustomerMongoIntegrationTest {
 		assertEquals(customer, findCustomerById.find(customer.id))
 		assertEquals(customer, findCustomerByDocument.findByDocument(customer.document))
 		assertEquals("hexagonal", mongoTemplate.db.name)
+	}
+
+	@Test
+	fun `updates customer and address in MongoDB`() {
+		val customer = customer()
+		customerRepository.save(customer)
+
+		val updated = customer.copy(
+			name = "Maria Souza",
+			email = "maria.souza@example.com",
+			document = "99988877766",
+			address = Address("Avenida Paulista", "1578", "conjunto 12", "Bela Vista", "São Paulo", "SP", "01310100"),
+		)
+
+		assertEquals(updated, updateCustomer.update(updated))
+		assertEquals(updated, findCustomerById.find(customer.id))
+		assertEquals(updated, findCustomerByDocument.findByDocument("99988877766"))
+		assertNull(findCustomerByDocument.findByDocument(customer.document))
 	}
 
 	@Test
