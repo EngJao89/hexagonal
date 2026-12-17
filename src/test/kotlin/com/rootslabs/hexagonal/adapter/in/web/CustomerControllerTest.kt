@@ -5,6 +5,8 @@ import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCa
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerCommand
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
+import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerAddressCommand
+import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerAddressUseCase
 import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerCommand
 import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerUseCase
 import com.rootslabs.hexagonal.domain.Address
@@ -18,6 +20,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import kotlin.test.assertEquals
@@ -39,6 +42,9 @@ class CustomerControllerTest {
 
 		@Bean
 		fun fakeUpdateCustomer() = FakeUpdateCustomer()
+
+		@Bean
+		fun fakeUpdateCustomerAddress() = FakeUpdateCustomerAddress()
 	}
 
 	class FakeFindCustomerByDocument : FindCustomerByDocumentUseCase {
@@ -106,6 +112,33 @@ class CustomerControllerTest {
 		}
 	}
 
+	class FakeUpdateCustomerAddress : UpdateCustomerAddressUseCase {
+		var receivedId: String? = null
+		var received: UpdateCustomerAddressCommand? = null
+		var failWith: Exception? = null
+
+		override fun update(id: String, command: UpdateCustomerAddressCommand): Customer {
+			receivedId = id
+			received = command
+			failWith?.let { throw it }
+			return Customer(
+				id = id,
+				name = "Maria Silva",
+				email = "maria@example.com",
+				document = "12345678900",
+				address = Address(
+					street = "Avenida Paulista",
+					number = command.number,
+					complement = command.complement,
+					neighborhood = "Bela Vista",
+					city = "São Paulo",
+					state = "SP",
+					zipCode = "01310100",
+				),
+			)
+		}
+	}
+
 	@Autowired
 	lateinit var mockMvc: MockMvc
 
@@ -121,6 +154,9 @@ class CustomerControllerTest {
 	@Autowired
 	lateinit var updateCustomer: FakeUpdateCustomer
 
+	@Autowired
+	lateinit var updateCustomerAddress: FakeUpdateCustomerAddress
+
 	@BeforeEach
 	fun reset() {
 		insertCustomer.received = null
@@ -130,6 +166,9 @@ class CustomerControllerTest {
 		updateCustomer.receivedId = null
 		updateCustomer.received = null
 		updateCustomer.failWith = null
+		updateCustomerAddress.receivedId = null
+		updateCustomerAddress.received = null
+		updateCustomerAddress.failWith = null
 	}
 
 	private val validBody = """
@@ -148,6 +187,14 @@ class CustomerControllerTest {
 		  "name": "Maria Souza",
 		  "email": "maria.souza@example.com",
 		  "document": "99988877766",
+		  "zipCode": "01310-100",
+		  "number": "1578",
+		  "complement": "conjunto 12"
+		}
+	""".trimIndent()
+
+	private val updateAddressBody = """
+		{
 		  "zipCode": "01310-100",
 		  "number": "1578",
 		  "complement": "conjunto 12"
@@ -303,6 +350,66 @@ class CustomerControllerTest {
 		mockMvc.put("/api/customers/missing") {
 			contentType = MediaType.APPLICATION_JSON
 			content = updateBody
+		}.andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("customer not found: missing") }
+		}
+	}
+
+	@Test
+	fun `updates only the customer address and returns 200`() {
+		mockMvc.patch("/api/customers/customer-1/address") {
+			contentType = MediaType.APPLICATION_JSON
+			content = updateAddressBody
+		}.andExpect {
+			status { isOk() }
+			jsonPath("$.id") { value("customer-1") }
+			jsonPath("$.name") { value("Maria Silva") }
+			jsonPath("$.address.street") { value("Avenida Paulista") }
+			jsonPath("$.address.number") { value("1578") }
+			jsonPath("$.address.zipCode") { value("01310100") }
+		}
+
+		assertEquals("customer-1", updateCustomerAddress.receivedId)
+		assertEquals(
+			UpdateCustomerAddressCommand("01310-100", "1578", "conjunto 12"),
+			updateCustomerAddress.received,
+		)
+		assertNull(updateCustomer.received)
+	}
+
+	@Test
+	fun `returns 400 and does not call address update when body is invalid`() {
+		mockMvc.patch("/api/customers/customer-1/address") {
+			contentType = MediaType.APPLICATION_JSON
+			content = """{"zipCode":"123","number":""}"""
+		}.andExpect {
+			status { isBadRequest() }
+		}
+
+		assertNull(updateCustomerAddress.received)
+	}
+
+	@Test
+	fun `returns 400 when address update zip code is not found`() {
+		updateCustomerAddress.failWith = IllegalArgumentException("address not found for zip code 01310-100")
+
+		mockMvc.patch("/api/customers/customer-1/address") {
+			contentType = MediaType.APPLICATION_JSON
+			content = updateAddressBody
+		}.andExpect {
+			status { isBadRequest() }
+			jsonPath("$.detail") { value("address not found for zip code 01310-100") }
+		}
+	}
+
+	@Test
+	fun `returns 404 when updating address of a missing customer`() {
+		updateCustomerAddress.failWith = CustomerNotFoundException("missing")
+
+		mockMvc.patch("/api/customers/missing/address") {
+			contentType = MediaType.APPLICATION_JSON
+			content = updateAddressBody
 		}.andExpect {
 			status { isNotFound() }
 			jsonPath("$.detail") { value("customer not found: missing") }

@@ -7,6 +7,7 @@ import com.rootslabs.hexagonal.adapter.out.persistence.repository.CustomerMongoR
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerUseCase
+import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerAddressUseCase
 import com.rootslabs.hexagonal.application.port.`in`.UpdateCustomerUseCase
 import com.rootslabs.hexagonal.application.port.out.CustomerRepository
 import com.rootslabs.hexagonal.application.port.out.FindAddressByZipCode
@@ -16,6 +17,7 @@ import com.rootslabs.hexagonal.application.port.out.UpdateCustomer
 import com.rootslabs.hexagonal.application.service.FindCustomerByDocumentService
 import com.rootslabs.hexagonal.application.service.FindCustomerByIdService
 import com.rootslabs.hexagonal.application.service.InsertCustomerService
+import com.rootslabs.hexagonal.application.service.UpdateCustomerAddressService
 import com.rootslabs.hexagonal.application.service.UpdateCustomerService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -59,4 +61,12 @@ class CustomerConfig {
 		findAddressByZipCode: FindAddressByZipCode,
 		updateCustomer: UpdateCustomer,
 	): UpdateCustomerUseCase = UpdateCustomerService(findCustomerById, findAddressByZipCode, updateCustomer)
+
+	@Bean
+	fun updateCustomerAddressUseCase(
+		findCustomerById: FindCustomerById,
+		findAddressByZipCode: FindAddressByZipCode,
+		updateCustomer: UpdateCustomer,
+	): UpdateCustomerAddressUseCase =
+		UpdateCustomerAddressService(findCustomerById, findAddressByZipCode, updateCustomer)
 }
