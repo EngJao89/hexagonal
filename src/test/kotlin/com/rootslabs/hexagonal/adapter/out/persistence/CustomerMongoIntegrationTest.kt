@@ -2,6 +2,7 @@ package com.rootslabs.hexagonal.adapter.out.persistence
 
 import com.rootslabs.hexagonal.adapter.out.persistence.repository.CustomerMongoRepository
 import com.rootslabs.hexagonal.application.port.out.CustomerRepository
+import com.rootslabs.hexagonal.application.port.out.DeleteCustomer
 import com.rootslabs.hexagonal.application.port.out.FindCustomerByDocument
 import com.rootslabs.hexagonal.application.port.out.FindCustomerById
 import com.rootslabs.hexagonal.application.port.out.UpdateCustomer
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
 	InsertCustomerAdapter::class,
 	FindCustomerAdapter::class,
 	UpdateCustomerAdapter::class,
+	DeleteCustomerAdapter::class,
 )
 class CustomerMongoIntegrationTest {
 
@@ -43,6 +45,9 @@ class CustomerMongoIntegrationTest {
 
 	@Autowired
 	lateinit var updateCustomer: UpdateCustomer
+
+	@Autowired
+	lateinit var deleteCustomer: DeleteCustomer
 
 	@Autowired
 	lateinit var mongoRepository: CustomerMongoRepository
@@ -83,6 +88,21 @@ class CustomerMongoIntegrationTest {
 		assertEquals(updated, findCustomerById.find(customer.id))
 		assertEquals(updated, findCustomerByDocument.findByDocument("99988877766"))
 		assertNull(findCustomerByDocument.findByDocument(customer.document))
+	}
+
+	@Test
+	fun `deletes customer and embedded address from MongoDB`() {
+		val customer = customer()
+		val other = customer(id = "customer-2", email = "other@example.com", document = "222")
+		customerRepository.save(customer)
+		customerRepository.save(other)
+
+		deleteCustomer.delete(customer.id)
+
+		assertNull(findCustomerById.find(customer.id))
+		assertNull(findCustomerByDocument.findByDocument(customer.document))
+		assertEquals(other, findCustomerById.find(other.id))
+		assertEquals(1, mongoRepository.count())
 	}
 
 	@Test
