@@ -1,6 +1,7 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
 import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
+import com.rootslabs.hexagonal.application.port.`in`.DeleteCustomerUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
 import com.rootslabs.hexagonal.application.port.`in`.InsertCustomerCommand
@@ -19,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Bean
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
@@ -45,6 +47,19 @@ class CustomerControllerTest {
 
 		@Bean
 		fun fakeUpdateCustomerAddress() = FakeUpdateCustomerAddress()
+
+		@Bean
+		fun fakeDeleteCustomer() = FakeDeleteCustomer()
+	}
+
+	class FakeDeleteCustomer : DeleteCustomerUseCase {
+		var receivedId: String? = null
+		var failWith: Exception? = null
+
+		override fun delete(id: String) {
+			receivedId = id
+			failWith?.let { throw it }
+		}
 	}
 
 	class FakeFindCustomerByDocument : FindCustomerByDocumentUseCase {
@@ -157,6 +172,9 @@ class CustomerControllerTest {
 	@Autowired
 	lateinit var updateCustomerAddress: FakeUpdateCustomerAddress
 
+	@Autowired
+	lateinit var deleteCustomer: FakeDeleteCustomer
+
 	@BeforeEach
 	fun reset() {
 		insertCustomer.received = null
@@ -169,6 +187,8 @@ class CustomerControllerTest {
 		updateCustomerAddress.receivedId = null
 		updateCustomerAddress.received = null
 		updateCustomerAddress.failWith = null
+		deleteCustomer.receivedId = null
+		deleteCustomer.failWith = null
 	}
 
 	private val validBody = """
@@ -413,6 +433,38 @@ class CustomerControllerTest {
 		}.andExpect {
 			status { isNotFound() }
 			jsonPath("$.detail") { value("customer not found: missing") }
+		}
+	}
+
+	@Test
+	fun `deletes customer and returns 204 without body`() {
+		mockMvc.delete("/api/customers/customer-1").andExpect {
+			status { isNoContent() }
+			content { string("") }
+		}
+
+		assertEquals("customer-1", deleteCustomer.receivedId)
+	}
+
+	@Test
+	fun `returns 404 when deleting a missing customer`() {
+		deleteCustomer.failWith = CustomerNotFoundException("missing")
+
+		mockMvc.delete("/api/customers/missing").andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("customer not found: missing") }
+		}
+
+		assertEquals("missing", deleteCustomer.receivedId)
+	}
+
+	@Test
+	fun `returns 400 when delete id is invalid`() {
+		deleteCustomer.failWith = IllegalArgumentException("id must not be blank")
+
+		mockMvc.delete("/api/customers/%20").andExpect {
+			status { isBadRequest() }
+			jsonPath("$.detail") { value("id must not be blank") }
 		}
 	}
 }
