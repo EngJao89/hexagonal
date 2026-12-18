@@ -23,7 +23,7 @@ class FindCustomerByDocumentServiceTest {
 		val service = FindCustomerByDocumentService { document -> customer.takeIf { it.document == document } }
 
 		assertSame(customer, service.find("12345678900"))
-		assertEquals("Praça da Sé", service.find("12345678900").address.street)
+		assertEquals("Praça da Sé", service.find("12345678900").address?.street)
 	}
 
 	@Test

@@ -1,6 +1,8 @@
 package com.rootslabs.hexagonal.adapter.`in`.web
 
+import com.rootslabs.hexagonal.application.exception.CustomerAddressNotFoundException
 import com.rootslabs.hexagonal.application.exception.CustomerNotFoundException
+import com.rootslabs.hexagonal.application.port.`in`.DeleteCustomerAddressUseCase
 import com.rootslabs.hexagonal.application.port.`in`.DeleteCustomerUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
@@ -50,6 +52,19 @@ class CustomerControllerTest {
 
 		@Bean
 		fun fakeDeleteCustomer() = FakeDeleteCustomer()
+
+		@Bean
+		fun fakeDeleteCustomerAddress() = FakeDeleteCustomerAddress()
+	}
+
+	class FakeDeleteCustomerAddress : DeleteCustomerAddressUseCase {
+		var receivedId: String? = null
+		var failWith: Exception? = null
+
+		override fun delete(id: String) {
+			receivedId = id
+			failWith?.let { throw it }
+		}
 	}
 
 	class FakeDeleteCustomer : DeleteCustomerUseCase {
@@ -175,6 +190,9 @@ class CustomerControllerTest {
 	@Autowired
 	lateinit var deleteCustomer: FakeDeleteCustomer
 
+	@Autowired
+	lateinit var deleteCustomerAddress: FakeDeleteCustomerAddress
+
 	@BeforeEach
 	fun reset() {
 		insertCustomer.received = null
@@ -189,6 +207,8 @@ class CustomerControllerTest {
 		updateCustomerAddress.failWith = null
 		deleteCustomer.receivedId = null
 		deleteCustomer.failWith = null
+		deleteCustomerAddress.receivedId = null
+		deleteCustomerAddress.failWith = null
 	}
 
 	private val validBody = """
@@ -456,6 +476,54 @@ class CustomerControllerTest {
 		}
 
 		assertEquals("missing", deleteCustomer.receivedId)
+	}
+
+	@Test
+	fun `deletes only the customer address and returns 204 without body`() {
+		mockMvc.delete("/api/customers/customer-1/address").andExpect {
+			status { isNoContent() }
+			content { string("") }
+		}
+
+		assertEquals("customer-1", deleteCustomerAddress.receivedId)
+		assertNull(deleteCustomer.receivedId)
+	}
+
+	@Test
+	fun `returns 404 when deleting address of a missing customer`() {
+		deleteCustomerAddress.failWith = CustomerNotFoundException("missing")
+
+		mockMvc.delete("/api/customers/missing/address").andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("customer not found: missing") }
+		}
+	}
+
+	@Test
+	fun `returns 404 when customer has no address to delete`() {
+		deleteCustomerAddress.failWith = CustomerAddressNotFoundException("customer-1")
+
+		mockMvc.delete("/api/customers/customer-1/address").andExpect {
+			status { isNotFound() }
+			jsonPath("$.detail") { value("address not found for customer: customer-1") }
+		}
+	}
+
+	@Test
+	fun `returns customer without address in the response`() {
+		findCustomerById.customers["customer-1"] = Customer(
+			id = "customer-1",
+			name = "Maria Silva",
+			email = "maria@example.com",
+			document = "12345678900",
+			address = null,
+		)
+
+		mockMvc.get("/api/customers/customer-1").andExpect {
+			status { isOk() }
+			jsonPath("$.id") { value("customer-1") }
+			jsonPath("$.address") { value(null) }
+		}
 	}
 
 	@Test

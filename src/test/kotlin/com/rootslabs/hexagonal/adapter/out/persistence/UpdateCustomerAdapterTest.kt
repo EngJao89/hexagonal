@@ -41,7 +41,7 @@ class UpdateCustomerAdapterTest {
 
 		assertEquals(customer, result)
 		assertEquals("customer-1", saved.single().id)
-		assertEquals("Avenida Paulista", saved.single().address.street)
-		assertEquals("01310100", saved.single().address.zipCode)
+		assertEquals("Avenida Paulista", saved.single().address?.street)
+		assertEquals("01310100", saved.single().address?.zipCode)
 	}
 }

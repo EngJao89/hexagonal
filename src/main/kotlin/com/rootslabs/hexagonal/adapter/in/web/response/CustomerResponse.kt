@@ -9,7 +9,7 @@ data class CustomerResponse(
 	val name: String,
 	val email: String,
 	val document: String,
-	val address: AddressResponse,
+	val address: AddressResponse?,
 	val createdAt: Instant,
 ) {
 	companion object {
@@ -18,7 +18,7 @@ data class CustomerResponse(
 			name = customer.name,
 			email = customer.email,
 			document = customer.document,
-			address = AddressResponse.from(customer.address),
+			address = customer.address?.let(AddressResponse::from),
 			createdAt = customer.createdAt,
 		)
 	}

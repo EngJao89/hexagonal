@@ -9,6 +9,6 @@ data class Customer(
 	val name: String,
 	val email: String,
 	val document: String,
-	val address: Address,
+	val address: Address?,
 	val createdAt: Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS),
 )
