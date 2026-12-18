@@ -40,6 +40,6 @@ class InsertCustomerAdapterTest {
 
 		assertEquals(customer, result)
 		assertEquals(customer.id, saved.single().id)
-		assertEquals("01001000", saved.single().address.zipCode)
+		assertEquals("01001000", saved.single().address?.zipCode)
 	}
 }

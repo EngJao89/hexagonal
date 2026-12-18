@@ -10,7 +10,7 @@ fun Customer.toEntity() = CustomerEntity(
 	name = name,
 	email = email,
 	document = document,
-	address = address.toEntity(),
+	address = address?.toEntity(),
 	createdAt = createdAt,
 )
 
@@ -19,7 +19,7 @@ fun CustomerEntity.toDomain() = Customer(
 	name = name,
 	email = email,
 	document = document,
-	address = address.toDomain(),
+	address = address?.toDomain(),
 	createdAt = createdAt,
 )
 

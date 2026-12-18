@@ -4,6 +4,7 @@ import com.rootslabs.hexagonal.adapter.`in`.web.request.InsertCustomerRequest
 import com.rootslabs.hexagonal.adapter.`in`.web.request.UpdateCustomerAddressRequest
 import com.rootslabs.hexagonal.adapter.`in`.web.request.UpdateCustomerRequest
 import com.rootslabs.hexagonal.adapter.`in`.web.response.CustomerResponse
+import com.rootslabs.hexagonal.application.port.`in`.DeleteCustomerAddressUseCase
 import com.rootslabs.hexagonal.application.port.`in`.DeleteCustomerUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByDocumentUseCase
 import com.rootslabs.hexagonal.application.port.`in`.FindCustomerByIdUseCase
@@ -32,6 +33,7 @@ class CustomerController(
 	private val updateCustomer: UpdateCustomerUseCase,
 	private val updateCustomerAddress: UpdateCustomerAddressUseCase,
 	private val deleteCustomer: DeleteCustomerUseCase,
+	private val deleteCustomerAddress: DeleteCustomerAddressUseCase,
 ) {
 
 	@PostMapping
@@ -63,5 +65,11 @@ class CustomerController(
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	fun delete(@PathVariable id: String) {
 		deleteCustomer.delete(id)
+	}
+
+	@DeleteMapping("/{id}/address")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun deleteAddress(@PathVariable id: String) {
+		deleteCustomerAddress.delete(id)
 	}
 }

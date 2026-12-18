@@ -91,6 +91,20 @@ class CustomerMongoIntegrationTest {
 	}
 
 	@Test
+	fun `removes only the address keeping the customer in MongoDB`() {
+		val customer = customer()
+		customerRepository.save(customer)
+
+		val withoutAddress = customer.copy(address = null)
+		assertEquals(withoutAddress, updateCustomer.update(withoutAddress))
+
+		val found = findCustomerById.find(customer.id)
+		assertEquals(withoutAddress, found)
+		assertNull(found?.address)
+		assertEquals(withoutAddress, findCustomerByDocument.findByDocument(customer.document))
+	}
+
+	@Test
 	fun `deletes customer and embedded address from MongoDB`() {
 		val customer = customer()
 		val other = customer(id = "customer-2", email = "other@example.com", document = "222")

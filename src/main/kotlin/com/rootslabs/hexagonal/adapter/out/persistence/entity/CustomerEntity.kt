@@ -14,7 +14,7 @@ data class CustomerEntity(
 	val email: String,
 	@Indexed(unique = true, name = "uk_customers_document")
 	val document: String,
-	val address: AddressEntity,
+	val address: AddressEntity?,
 	val createdAt: Instant,
 )
 
